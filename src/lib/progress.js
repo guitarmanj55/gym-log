@@ -39,16 +39,6 @@ export function changeLabel(points, range) {
   return { text: `${diff > 0 ? '+' : '−'}${Math.abs(diff)} kg ${span}`, diff };
 }
 
-/** Heaviest top set (more reps wins a tie), best reps at the latest top-set weight, and the count. */
-export function liftStats(points) {
-  if (!points.length) return null;
-  const sets = points.map((p) => p.set);
-  const heaviest = sets.reduce((a, b) => (b.weightKg > a.weightKg || (b.weightKg === a.weightKg && b.reps > a.reps) ? b : a));
-  const atKg = sets.at(-1).weightKg;
-  const repsAt = Math.max(...sets.filter((s) => s.weightKg === atKg).map((s) => s.reps));
-  return { heaviest, atKg, repsAt, count: sets.length };
-}
-
 /** Least-squares line through the points, as values at the first and last time. */
 export function trend(points) {
   if (points.length < 2) return null;
@@ -169,4 +159,44 @@ export function repBests(sets, repCounts = [3, 5, 8, 10]) {
     }
     return { reps, set: best };
   });
+}
+
+/**
+ * The Progress list: one row per lift with a working set, most recently trained first.
+ * Bodyweight lifts store added kg only, so they get no e1RM change, trend or stall.
+ * @param exercises  every exercise
+ * @param sets       every set
+ * @returns {Array<{id, name, equipment, latest, points: Array, change: ?object, stall: ?object}>}
+ *   latest is the newest topSetPoints() point; points are the last 3 months'.
+ */
+export function liftRows(exercises, sets, now) {
+  const byLift = new Map();
+  for (const s of sets) {
+    if (!byLift.has(s.exerciseId)) byLift.set(s.exerciseId, []);
+    byLift.get(s.exerciseId).push(s);
+  }
+  const start = rangeStart('3M', now);
+  return exercises.flatMap((e) => {
+    const all = topSetPoints(byLift.get(e.id) || []);
+    if (!all.length) return [];
+    const bodyweight = e.equipment === 'bodyweight';
+    const points = bodyweight ? [] : all.filter((p) => p.t >= start);
+    const stall = bodyweight ? null : stallInfo(all);
+    return [{
+      id: e.id, name: e.name, equipment: e.equipment, latest: all.at(-1), points,
+      change: changeLabel(points, '3M'), stall: stall?.stalled ? stall : null,
+    }];
+  }).sort((a, b) => b.latest.t - a.latest.t);
+}
+
+/** Points for a small SVG polyline in a w × h box (2px inset, spaced by date). '' under two points. */
+export function sparkline(points, w, h) {
+  if (points.length < 2) return '';
+  const t0 = points[0].t;
+  const span = points.at(-1).t - t0 || 1;
+  const vals = points.map((p) => p.e1rm);
+  const min = Math.min(...vals);
+  const rise = Math.max(...vals) - min;
+  const y = (v) => (rise ? h - 2 - ((v - min) / rise) * (h - 4) : h / 2);
+  return points.map((p) => `${Math.round(2 + ((p.t - t0) / span) * (w - 4))},${Math.round(y(p.e1rm))}`).join(' ');
 }

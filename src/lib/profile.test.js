@@ -39,7 +39,6 @@ test('weekStreak counts back from this week or last', () => {
 
 test('lifetimeStats totals finished workouts only', () => {
   const finished = [{ id: 's1', startedAt: NOW - 3 * DAY }, { id: 's2', startedAt: NOW - 10 * DAY }];
-  const ex = new Map([['bench', { name: 'Bench', equipment: 'barbell' }], ['pull', { name: 'Pull-up', equipment: 'bodyweight' }]]);
   const sets = [
     { sessionId: 's1', exerciseId: 'bench', type: 'top', weightKg: 100, reps: 5 },
     { sessionId: 's1', exerciseId: 'bench', type: 'warmup', weightKg: 60, reps: 8 },
@@ -47,12 +46,7 @@ test('lifetimeStats totals finished workouts only', () => {
     { sessionId: 's2', exerciseId: 'pull', type: 'top', weightKg: 10, reps: 8 },
     { sessionId: 'live', exerciseId: 'bench', type: 'top', weightKg: 200, reps: 5 },
   ];
-  const out = lifetimeStats(finished, sets, ex, NOW);
-  assert.equal(out.sessions, 2);
-  assert.equal(out.workSets, 3);
-  assert.equal(out.volumeKg, 100 * 5 + 90 * 5 + 10 * 8);
-  assert.equal(out.since, NOW - 10 * DAY);
-  assert.deepEqual(out.bestLifts, [{ id: 'bench', name: 'Bench', e1rm: 117 }]);
+  assert.deepEqual(lifetimeStats(finished, sets, NOW), { sessions: 2, volumeKg: 100 * 5 + 90 * 5 + 10 * 8, streak: 2 });
 });
 
 test('nextSplit picks the longest-neglected main group', () => {

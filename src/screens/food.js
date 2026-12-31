@@ -1,4 +1,4 @@
-// Food: one tap logs a saved meal (calories are its running average), quick entries cover the rest.
+// The food half of Body: one tap logs a saved meal (calories are its running average), quick entries cover the rest.
 // Calories are estimates from eating out, so totals show a range. A day with nothing logged is
 // "not logged", never 0 kcal.
 import { getAll, put, remove, getSettings } from '../db/db.js';
@@ -16,7 +16,8 @@ export async function render(root) {
   const today = () => dateInputValue(Date.now());
   let day = today();
   let portion = 1;
-  let form = null; // the meal being added or edited, or null
+  let form = null; // the meal being added or edited, or null (only one of form and quick is open)
+  let quick = null; // the quick entry being typed, { name, kcal } as text, or null
   let confirmId = null; // entry waiting for a second tap to remove
   let data = { meals: [], log: [], settings: {} };
 
@@ -106,35 +107,46 @@ export async function render(root) {
       </div>` : '';
 
     root.innerHTML = `
-      <div class="screen food">
-        <h1 class="title">Food</h1>
-        <div class="day-nav">
-          <button type="button" class="chip-btn" data-act="prev" aria-label="Previous day">‹</button>
-          <div class="day-nav-label">${esc(dayLabel())}</div>
-          <button type="button" class="chip-btn" data-act="next" aria-label="Next day" ${day >= today() ? 'disabled' : ''}>›</button>
-        </div>
-        ${totalBlock}
-        ${avg && avg.daysLogged > 1 ? `<div class="note">Last 7 days: about ${avg.kcal.toLocaleString('en-GB')} kcal a day, ${avg.daysLogged} days logged.</div>` : ''}
-        ${entries.length ? `<div class="stack"><div class="eyebrow">Eaten</div><div class="list food-list">${entryRows}</div></div>` : ''}
-        <div class="stack">
-          <div class="eyebrow">Add a meal</div>
+      <h2 class="section-title">Food</h2>
+      <div class="day-nav">
+        <button type="button" class="chip-btn" data-act="prev" aria-label="Previous day">‹</button>
+        <div class="day-nav-label">${esc(dayLabel())}</div>
+        <button type="button" class="chip-btn" data-act="next" aria-label="Next day" ${day >= today() ? 'disabled' : ''}>›</button>
+      </div>
+      ${totalBlock}
+      ${avg && avg.daysLogged > 1 ? `<div class="note">Last 7 days: about ${avg.kcal.toLocaleString('en-GB')} kcal a day, ${avg.daysLogged} days logged.</div>` : ''}
+      ${entries.length ? `<div class="stack"><div class="eyebrow">Eaten</div><div class="list food-list">${entryRows}</div></div>` : ''}
+      <div class="stack">
+        <div class="eyebrow">Add a meal</div>
+        ${list.length ? `
           <div class="field-label">Portion of the next meal you tap</div>
           <div class="segmented" role="group" aria-label="Portion">
             ${PORTIONS.map((p) => `<button type="button" data-act="portion" data-value="${p.value}" aria-pressed="${p.value === portion}">${p.label}</button>`).join('')}
           </div>
-          ${list.length ? `<div class="list food-list">${mealRows}</div>` : '<div class="note">No saved meals yet. Add the places and dishes you eat most, then log them in one tap.</div>'}
-          ${form ? '' : '<button type="button" class="btn btn-secondary" data-act="new-meal">+ New meal</button>'}
+          <div class="list food-list">${mealRows}</div>`
+        : '<div class="note">No saved meals yet. Add the places and dishes you eat most, then log them in one tap.</div>'}
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary" data-act="open-quick" aria-expanded="${Boolean(quick)}">Quick entry</button>
+          <button type="button" class="btn btn-secondary" data-act="new-meal" aria-expanded="${Boolean(form)}">+ New meal</button>
         </div>
-        ${formBlock}
-        <div class="stack">
-          <div class="eyebrow">Quick entry</div>
-          <div class="food-quick">
-            <input class="text-input" data-field="q-name" type="text" autocomplete="off" placeholder="Lunch, pub" aria-label="What you ate">
-            <input class="text-input" data-field="q-kcal" type="text" inputmode="decimal" autocomplete="off" placeholder="kcal" aria-label="Calories">
-          </div>
-          <button type="button" class="btn btn-secondary" data-act="quick">Add</button>
+      </div>
+      ${quick ? `
+      <div class="card">
+        <div class="eyebrow">Quick entry</div>
+        <div class="food-quick">
+          <input class="text-input" data-field="q-name" type="text" autocomplete="off" placeholder="Lunch, pub" aria-label="What you ate" value="${esc(quick.name)}">
+          <input class="text-input" data-field="q-kcal" type="text" inputmode="decimal" autocomplete="off" placeholder="kcal" aria-label="Calories" value="${esc(quick.kcal)}">
         </div>
-      </div>`;
+        <button type="button" class="btn btn-primary" data-act="quick">Add</button>
+        <button type="button" class="text-btn" data-act="cancel-quick">Cancel</button>
+      </div>` : ''}
+      ${formBlock}`;
+  }
+
+  /** Draws, then puts the cursor in a form that was just opened (inside the tap, so iOS shows its keyboard). */
+  function openAt(name) {
+    draw();
+    root.querySelector(`[data-field="${name}"]`)?.focus();
   }
 
   const val = (name) => root.querySelector(`[data-field="${name}"]`)?.value ?? '';
@@ -157,10 +169,14 @@ export async function render(root) {
       toast(`Logged ${meal.name}`, 1500);
     },
     quick: async () => {
-      const kcal = parseAmount(val('q-kcal'));
+      const kcal = parseAmount(quick.kcal);
       if (kcal === null || kcal <= 0) { toast('Enter the calories'); return; }
-      await logEntry(quickEntry({ id: crypto.randomUUID(), at: stamp(), day, name: val('q-name'), kcal }));
+      const { name } = quick;
+      quick = null;
+      await logEntry(quickEntry({ id: crypto.randomUUID(), at: stamp(), day, name, kcal }));
     },
+    'open-quick': () => { quick = quick ? null : { name: '', kcal: '' }; form = null; openAt('q-name'); },
+    'cancel-quick': () => { quick = null; draw(); },
     del: async (el) => {
       if (confirmId !== el.dataset.id) { confirmId = el.dataset.id; draw(); return; }
       await remove('foodLog', el.dataset.id);
@@ -174,10 +190,14 @@ export async function render(root) {
       await load();
       draw();
     },
-    'new-meal': () => { form = { id: null, name: '', kcal: NaN, low: NaN, high: NaN, protein: NaN }; draw(); },
+    'new-meal': () => {
+      form = form && !form.id ? null : { id: null, name: '', kcal: NaN, low: NaN, high: NaN, protein: NaN };
+      quick = null;
+      openAt('name');
+    },
     edit: (el) => {
       const m = data.meals.find((x) => x.id === el.dataset.id);
-      if (m) { form = { id: m.id, name: m.name, kcal: m.kcal, low: m.low ?? NaN, high: m.high ?? NaN, protein: m.protein ?? NaN }; draw(); }
+      if (m) { form = { id: m.id, name: m.name, kcal: m.kcal, low: m.low ?? NaN, high: m.high ?? NaN, protein: m.protein ?? NaN }; quick = null; openAt('name'); }
     },
     'cancel-meal': () => { form = null; draw(); },
     'save-meal': async () => {
@@ -222,6 +242,12 @@ export async function render(root) {
     } catch (err) {
       toast(err.message || String(err), 5000);
     }
+  });
+
+  // Typed quick-entry text is kept here, so picking a portion or removing an entry doesn't lose it.
+  root.addEventListener('input', (ev) => {
+    if (ev.target.dataset.field === 'q-name') quick.name = ev.target.value;
+    if (ev.target.dataset.field === 'q-kcal') quick.kcal = ev.target.value;
   });
 
   await load();

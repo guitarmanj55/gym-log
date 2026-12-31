@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { prFor, weeklyMuscleSets, fmtSetCount, staleLifts, sessionSummary, fmtChange, summaryText } from './feedback.js';
+import { prFor, weeklyMuscleSets, fmtSetCount, sessionSummary, fmtChange, summaryText } from './feedback.js';
 
 const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h).getTime();
 const NOW = at(2026, 10, 21); // Wednesday
@@ -48,18 +48,6 @@ test('fmtSetCount', () => {
   assert.equal(fmtSetCount(0.5), '½');
 });
 
-test('staleLifts: between 10 and 56 days ago, longest gap first', () => {
-  const exercises = new Map([['a', { name: 'A' }], ['b', { name: 'B' }], ['c', { name: 'C' }], ['d', { name: 'D' }]]);
-  const sets = [
-    set({ exerciseId: 'a', completedAt: NOW - 3 * 86400000 }),
-    set({ exerciseId: 'b', completedAt: NOW - 12 * 86400000 }),
-    set({ exerciseId: 'b', completedAt: NOW - 30 * 86400000 }),
-    set({ exerciseId: 'c', completedAt: NOW - 20 * 86400000 }),
-    set({ exerciseId: 'd', completedAt: NOW - 90 * 86400000 }),
-  ];
-  assert.deepEqual(staleLifts(sets, exercises, NOW).map((x) => [x.exercise.name, x.days]), [['C', 20], ['B', 12]]);
-});
-
 test('sessionSummary: change vs the last session before it, PRs and totals', () => {
   const s1 = at(2026, 10, 14, 10);
   const s2 = at(2026, 10, 21, 10);
@@ -100,21 +88,7 @@ test('fmtChange', () => {
   assert.equal(fmtChange(-2), '−2');
 });
 
-import { stalledLifts, volumeChange, workoutVolumes, fmtVolumeChange } from './feedback.js';
-
-test('stalledLifts flags lifts with no new best for 3 sessions, recent ones only', () => {
-  const day = 24 * 60 * 60 * 1000;
-  const NOW = 100 * day;
-  const top = (ex, i, kg, reps = 5, daysAgo = 0) => ({ id: `${ex}${i}`, exerciseId: ex, sessionId: `${ex}s${i}`, type: 'top', weightKg: kg, reps, completedAt: NOW - daysAgo * day });
-  const exercises = new Map([['a', { id: 'a', name: 'Bench' }], ['b', { id: 'b', name: 'Squat' }], ['c', { id: 'c', name: 'Row' }]]);
-  const sets = [
-    top('a', 1, 100, 5, 30), top('a', 2, 105, 5, 23), top('a', 3, 100, 5, 16), top('a', 4, 100, 5, 9), top('a', 5, 100, 5, 2), // stalled
-    top('b', 1, 100, 5, 30), top('b', 2, 105, 5, 23), top('b', 3, 105, 6, 16), top('b', 4, 110, 5, 9), top('b', 5, 110, 6, 2), // progressing
-    top('c', 1, 60, 5, 90), top('c', 2, 65, 5, 83), top('c', 3, 60, 5, 76), top('c', 4, 60, 5, 69), top('c', 5, 60, 5, 62), // stalled but long ago
-  ];
-  const out = stalledLifts(sets, exercises, NOW);
-  assert.deepEqual(out.map((x) => [x.exercise.name, x.sessions]), [['Bench', 3]]);
-});
+import { volumeChange, workoutVolumes, fmtVolumeChange } from './feedback.js';
 
 test('volumeChange is a whole percentage against the last time', () => {
   assert.equal(volumeChange(5400, 5000), 8);

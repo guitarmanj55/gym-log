@@ -1,16 +1,15 @@
 // Exercise library: browse by training group, read how a lift is done, add it to a workout.
-// #library lists, #library/<id> shows one lift. While a workout is being built (see wo-draft.js)
-// adding goes straight into it; otherwise the lift goes to a saved workout you pick.
+// #library lists, #library/<id> shows one lift. It only opens while a workout is being built or is in
+// progress (see wo-draft.js), and adding goes straight into that; with neither it goes to Today.
 import { LIBRARY } from '../lib/library-data.js';
 import { LIBRARY_GROUPS, filterLibrary, detailsFor, imagePaths, subtitle, groupLabel } from '../lib/library.js';
 import { equipmentLabel } from '../lib/exercise.js';
-import { findOrCreateExercise, listExercises, listWorkouts, saveWorkout, addExerciseToSession, getActiveSession } from '../db/workout.js';
+import { findOrCreateExercise, listExercises, addExerciseToSession, getActiveSession } from '../db/workout.js';
 import { readDraft, writeDraft } from '../lib/wo-draft.js';
-import { esc, toast, trainHead } from '../ui.js';
+import { esc, toast } from '../ui.js';
 
 const SAVED_KEY = 'gymlib_saved'; // set once every photo has been fetched for offline use
 const view = { group: '', query: '' }; // kept while the app is open, so Back returns to the same list
-let chooserFor = null; // library id whose "pick a workout" list should open on arrival
 
 const ICON = {
   plus: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
@@ -21,30 +20,28 @@ const ICON = {
 const byName = (list, name) => list.find((e) => e.name.toLowerCase() === name.toLowerCase());
 
 export async function render(root) {
+  if (!readDraft()) { location.replace('#today'); return undefined; }
   const id = location.hash.split('/')[1];
   const entry = id && LIBRARY.find((e) => e.id === id);
   if (entry) return renderDetail(root, entry);
   return renderList(root);
 }
 
-/** Adds a library lift to the workout being built, or reports false if there isn't one. */
+/** Adds a library lift to the workout being built. */
 async function addToDraft(entry) {
   const draft = readDraft();
-  if (!draft) return false;
   const ex = draft.id === 'session' // a workout in progress: add to today's session (and its saved workout)
     ? (await addExerciseToSession(await currentSessionId(), detailsFor(entry)), await findOrCreateExercise(detailsFor(entry)))
     : await findOrCreateExercise(detailsFor(entry));
   if (!draft.ids.includes(ex.id)) draft.ids.push(ex.id);
   writeDraft(draft);
   toast(`${entry.name} added to ${draft.name || 'your workout'}.`);
-  return true;
 }
 
 const currentSessionId = async () => (await getActiveSession())?.id;
 const draftHref = (draft) => (draft.id === 'new' ? '#workout/new' : draft.id === 'session' ? '#active' : `#workout/${draft.id}`);
 
 function backBanner(draft) {
-  if (!draft) return '';
   const href = draftHref(draft);
   return `
     <div class="lib-banner">
@@ -63,7 +60,7 @@ async function renderList(root) {
 
   root.innerHTML = `
     <div class="screen">
-      ${trainHead('library')}
+      <h1 class="title">Library</h1>
       <div id="lib-banner">${backBanner(draft)}</div>
       <div class="search">
         <span class="search-icon">${ICON.search}</span>
@@ -104,14 +101,9 @@ async function renderList(root) {
     if (!add) return;
     const e = LIBRARY.find((x) => x.id === add.dataset.add);
     try {
-      if (readDraft()) {
-        await addToDraft(e);
-        root.querySelector('#lib-banner').innerHTML = backBanner(readDraft());
-        inDraftRefresh();
-      } else {
-        chooserFor = e.id; // nothing in progress: pick the workout on the lift's page
-        location.hash = `#library/${e.id}`;
-      }
+      await addToDraft(e);
+      root.querySelector('#lib-banner').innerHTML = backBanner(readDraft());
+      inDraftRefresh();
     } catch (err) { toast(err.message || String(err), 5000); }
   });
   async function inDraftRefresh() {
@@ -127,13 +119,10 @@ async function renderList(root) {
 
 async function renderDetail(root, e) {
   const draft = readDraft();
-  const [existing, workouts] = await Promise.all([listExercises(), listWorkouts()]);
-  const ex = byName(existing, e.name);
+  const ex = byName(await listExercises(), e.name);
   const photos = imagePaths(e);
   const secondary = e.secondary.length ? e.secondary.join(', ') : '';
-  let added = Boolean(draft && ex && draft.ids.includes(ex.id));
-  let chooser = chooserFor === e.id && !draft;
-  chooserFor = null;
+  let added = Boolean(ex && draft.ids.includes(ex.id));
 
   root.innerHTML = `
     <div class="screen">
@@ -159,42 +148,17 @@ async function renderDetail(root, e) {
 
   const act = root.querySelector('#lib-act');
   function drawAct() {
-    if (draft) {
-      const href = draftHref(draft);
-      act.innerHTML = added
-        ? `<a class="btn btn-primary" href="${href}">Added · back to workout</a>`
-        : `<button type="button" class="btn btn-primary" data-act="add">Add to ${esc(draft.name || 'workout')}</button>`;
-      return;
-    }
-    if (!chooser) { act.innerHTML = '<button type="button" class="btn btn-primary" data-act="choose">Add to workout</button>'; return; }
-    act.innerHTML = `
-      <div class="eyebrow">Add to which workout?</div>
-      ${workouts.map((w) => `<button type="button" class="copy-row" data-act="to" data-id="${w.id}"><span>${esc(w.name)}</span><span class="muted">${w.exerciseIds.length} ${w.exerciseIds.length === 1 ? 'lift' : 'lifts'}</span></button>`).join('')}
-      <button type="button" class="btn btn-secondary" data-act="new">New workout with this</button>`;
+    act.innerHTML = added
+      ? `<a class="btn btn-primary" href="${draftHref(draft)}">Added · back to workout</a>`
+      : `<button type="button" class="btn btn-primary" data-act="add">Add to ${esc(draft.name || 'workout')}</button>`;
   }
   drawAct();
 
   act.addEventListener('click', async (ev) => {
-    const el = ev.target.closest('[data-act]');
-    if (!el) return;
+    if (!ev.target.closest('[data-act=add]')) return;
     try {
-      if (el.dataset.act === 'choose') { chooser = true; }
-      else if (el.dataset.act === 'add') { await addToDraft(e); added = true; }
-      else if (el.dataset.act === 'to') {
-        const w = workouts.find((x) => x.id === el.dataset.id);
-        const created = await findOrCreateExercise(detailsFor(e));
-        if (w.exerciseIds.includes(created.id)) { toast(`${e.name} is already in ${w.name}.`); }
-        else {
-          await saveWorkout({ id: w.id, name: w.name, exerciseIds: [...w.exerciseIds, created.id] });
-          toast(`${e.name} added to ${w.name}.`);
-        }
-        chooser = false;
-      } else if (el.dataset.act === 'new') {
-        const created = await findOrCreateExercise(detailsFor(e));
-        writeDraft({ id: 'new', name: '', ids: [created.id] });
-        location.hash = '#workout/new';
-        return;
-      }
+      await addToDraft(e);
+      added = true;
       drawAct();
     } catch (err) { toast(err.message || String(err), 5000); }
   });

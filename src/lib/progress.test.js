@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { rangeStart, topSetPoints, changeLabel, liftStats, trend, niceTicks, chartGeometry, repBests } from './progress.js';
+import { rangeStart, topSetPoints, changeLabel, trend, niceTicks, chartGeometry, repBests } from './progress.js';
 
 const at = (y, m, d) => new Date(y, m - 1, d, 18).getTime();
 const top = (sessionId, weightKg, reps, completedAt, type = 'top') => ({ id: `${sessionId}${completedAt}`, sessionId, type, weightKg, reps, completedAt });
@@ -27,16 +27,6 @@ test('changeLabel', () => {
   assert.equal(changeLabel(pts, 'All').text, '+8 kg since Jul 2026');
   assert.equal(changeLabel(pts.slice(0, 1), '3M'), null);
   assert.equal(changeLabel([{ t: 0, e1rm: 100 }, { t: 1, e1rm: 100.2 }], '1M').text, 'No change in 1 month');
-});
-
-test('liftStats', () => {
-  const pts = topSetPoints([top('a', 145, 3, 1), top('b', 140, 4, 2), top('c', 145, 2, 3), top('d', 140, 5, 4)]);
-  const s = liftStats(pts);
-  assert.equal(`${s.heaviest.weightKg} × ${s.heaviest.reps}`, '145 × 3');
-  assert.equal(s.atKg, 140);
-  assert.equal(s.repsAt, 5);
-  assert.equal(s.count, 4);
-  assert.equal(liftStats([]), null);
 });
 
 test('trend is the least-squares line', () => {

@@ -58,17 +58,14 @@ export function comingSoon(root, { date, title, body }) {
     </div>`;
 }
 
-const TRAIN_VIEWS = [['today', 'Today'], ['history', 'History'], ['lift', 'Lifts'], ['library', 'Library']];
+const PROGRESS_VIEWS = [['lift', 'Lifts'], ['history', 'History']];
 
-/** The header every Train screen shares: optional date line, "Train", then the Today / History / Lifts / Library switch. */
-export function trainHead(current, { date = '' } = {}) {
+/** The header both Progress screens share: "Progress", then the Lifts / History switch. */
+export function progressHead(current) {
   return `
-    <div>
-      ${date ? `<div class="date">${esc(date)}</div>` : ''}
-      <h1 class="title">Train</h1>
-    </div>
-    <nav class="segmented train-nav" aria-label="Train">
-      ${TRAIN_VIEWS.map(([key, label]) => `<a href="#${key}"${key === current ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
+    <h1 class="title">Progress</h1>
+    <nav class="segmented view-nav" aria-label="Progress">
+      ${PROGRESS_VIEWS.map(([key, label]) => `<a href="#${key}"${key === current ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
     </nav>`;
 }
 

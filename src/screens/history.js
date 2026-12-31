@@ -2,7 +2,7 @@
 import { loadAll, discardSession, updateSet, deleteSet, moveSession, renameSession } from '../db/workout.js';
 import { searchText } from '../lib/exercise.js';
 import { groupLabel, shortDate, fmtDuration, fmtSet, headlineSet, prSetIds, matchesQuery, dateInputValue, dayDiff, parseAmount } from '../lib/history.js';
-import { esc, toast, fmtKg, trainHead } from '../ui.js';
+import { esc, toast, fmtKg, progressHead } from '../ui.js';
 
 const SEARCH_ICON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>';
 const BADGE = { warmup: 'Warm-up', top: 'Set', backoff: 'Back-off' };
@@ -43,7 +43,7 @@ export async function render(root) {
           <div class="hist-sets">${it.sets.map((x) => `<button type="button" class="set-chip" data-act="edit-set" data-id="${x.id}" aria-label="Edit ${esc(BADGE[x.type])} ${esc(fmtSet(x, it.exercise?.equipment))}"><b>${BADGE[x.type]}</b> ${fmtSet(x, it.exercise?.equipment)}${x.toFailure ? ' F' : ''}</button>`).join('')}</div>`).join('')}
           <div class="note">Tap a set to fix or delete it.</div></div>` : ''}
         ${expanded ? `<div class="hist-actions">
-          <a class="text-btn" href="#summary/${s.id}">Summary &amp; share</a>
+          <a class="text-btn" href="#summary/${s.id}/history">Summary &amp; share</a>
           <button type="button" class="text-btn" data-act="edit-name" data-id="${s.id}">Rename</button>
           <button type="button" class="text-btn" data-act="edit-date" data-id="${s.id}">Change date</button>
           <button type="button" class="text-btn danger" data-act="delete" data-id="${s.id}">Delete this workout</button>
@@ -112,7 +112,7 @@ export async function render(root) {
 
   root.innerHTML = `
     <div class="screen hist">
-      ${trainHead('history')}
+      ${progressHead('history')}
       <div class="search">
         ${SEARCH_ICON}
         <input type="search" class="text-input" placeholder="Search lifts or sessions" aria-label="Search lifts or sessions" autocomplete="off" enterkeyhint="search" value="${esc(query)}">

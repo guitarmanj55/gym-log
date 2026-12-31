@@ -1,6 +1,5 @@
 // Profile screen logic: training-setting choices, lifetime stats and the "train next" suggestion.
 // Pure: no DOM or browser globals.
-import { e1rm } from './e1rm.js';
 import { weekStart } from './history.js';
 import { STORED_MUSCLE, groupLabel } from './library.js';
 
@@ -56,29 +55,14 @@ export function weekStreak(sessionStarts, now) {
  * Totals over every finished workout.
  * @param {Array} finished  finished sessions
  * @param {Array} sets      all sets
- * @param {Map<string, {name: string, equipment?: string}>} exercises  by id
  */
-export function lifetimeStats(finished, sets, exercises, now, bestCount = 3) {
+export function lifetimeStats(finished, sets, now) {
   const ids = new Set(finished.map((s) => s.id));
-  const mine = sets.filter((s) => ids.has(s.sessionId));
-  const work = mine.filter(isWork);
-  const best = new Map();
-  for (const s of mine) {
-    if (s.type !== 'top') continue;
-    const ex = exercises.get(s.exerciseId);
-    if (!ex || ex.equipment === 'bodyweight') continue; // bodyweight sets hold added kg only
-    const v = e1rm(s.weightKg, s.reps);
-    if (!best.has(s.exerciseId) || v > best.get(s.exerciseId)) best.set(s.exerciseId, v);
-  }
-  const bestLifts = [...best].sort((a, b) => b[1] - a[1]).slice(0, bestCount)
-    .map(([id, v]) => ({ id, name: exercises.get(id).name, e1rm: Math.round(v) }));
+  const work = sets.filter((s) => ids.has(s.sessionId) && isWork(s));
   return {
     sessions: finished.length,
-    workSets: work.length,
     volumeKg: Math.round(work.reduce((a, s) => a + s.weightKg * s.reps, 0)),
-    since: finished.length ? Math.min(...finished.map((s) => s.startedAt)) : null,
     streak: weekStreak(finished.map((s) => s.startedAt), now),
-    bestLifts,
   };
 }
 

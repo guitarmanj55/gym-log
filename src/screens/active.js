@@ -1,5 +1,5 @@
 // Active workout: the core screen. One exercise at a time: warm-ups, the working sets, back-offs,
-// prefilled from last time, with steppers, a one-minute rest timer, live e1RM and per-side plates.
+// prefilled from last time, with steppers, a rest timer and per-side plates. "More" holds the rarer choices.
 // Internally a working set is still type 'top'; the screen just calls it a set.
 import { getSettings } from '../db/db.js';
 import {
@@ -7,7 +7,7 @@ import {
   removeSessionExercise, logSet, updateSet, deleteSet, finishSession, discardSession, updateExercise,
 } from '../db/workout.js';
 import { e1rm } from '../lib/e1rm.js';
-import { prSetIds } from '../lib/history.js';
+import { prSetIds, fmtSet } from '../lib/history.js';
 import { prFor } from '../lib/feedback.js';
 import { platesPerSide, floorToStep } from '../lib/plates.js';
 import { beats, beatTargets } from '../lib/suggest.js';
@@ -58,7 +58,7 @@ export async function render(root) {
       <div class="screen">
         <h1 class="title">Workout</h1>
         <div class="lead">No workout in progress.</div>
-        <a class="btn btn-primary" href="#today">Back to Today</a>
+        <a class="btn btn-primary" href="#today">Back to Train</a>
       </div>`;
     return;
   }
@@ -70,7 +70,7 @@ export async function render(root) {
   let exercises = await listExercises();
   const history = {}; // exerciseId -> every set of that lift
   let editor = null;  // { key, type, weightKg, reps, toFailure, set?, planIndex? }
-  let showTargets = false; // the "ways to beat last time" chips are open
+  let moreOpen = false; // the panel under the sets: warm-up, back-off, ways to beat last time, remove
   let sheetOpen = detail.items.length === 0;
   let editingExercise = false; // the sheet shows the current exercise's details form
   let busy = false;
@@ -131,7 +131,7 @@ export async function render(root) {
     const sub = `${session.name ? `${esc(session.name)} · ` : ''}${it ? `${index + 1} of ${detail.items.length} · ` : ''}`;
     return `
       <div class="wk-head">
-        <a href="#today" class="wk-icon" aria-label="Back to Today">${ICON.back}</a>
+        <a href="#today" class="wk-icon" aria-label="Back to Train">${ICON.back}</a>
         <button type="button" class="wk-title" data-act="open-sheet" aria-label="Exercises in this workout">
           <span class="wk-name">${title}</span>
           <span class="wk-sub">${sub}<span id="elapsed">${fmtClock((Date.now() - session.startedAt) / 1000)}</span></span>
@@ -161,7 +161,9 @@ export async function render(root) {
 
   function lastLine(it) {
     const top = topSetOf(lastSets(it));
-    return top ? '' : '<div class="wk-last">First time logging this lift</div>';
+    if (!top) return '<div class="wk-last">First time logging this lift</div>';
+    const load = it.exercise?.equipment === 'bodyweight' ? fmtSet(top, 'bodyweight') : `${fmtKg(top.weightKg)} kg × ${top.reps}`;
+    return `<div class="wk-last">Last time <b>${load}</b></div>`;
   }
 
   function detailsLine(it) {
@@ -193,37 +195,31 @@ export async function render(root) {
 
   function liveInfo(it) {
     const w = editor.weightKg;
-    let first = '';
-    if (editor.type === 'top') {
-      const now = Math.round(e1rm(w, editor.reps));
-      const top = topSetOf(lastSets(it));
-      const best = Math.round(Math.max(0, ...(history[it.exerciseId] || []).filter((s) => s.type === 'top' && s.sessionId !== session.id).map((s) => e1rm(s.weightKg, s.reps))));
-      const lastE = top ? Math.round(e1rm(top.weightKg, top.reps)) : null;
-      const diff = lastE === null ? null : now - lastE;
-      const tile = (label, value, sub, cls = '') => `<div class="sum-tile${cls}"><small>${label}</small><b>${value}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
-      first = `<div class="summary">${[
-        top ? tile('Last', lastE, `${fmtKg(top.weightKg)} × ${top.reps}`) : '',
-        tile('This set', now, diff === null ? '' : diff === 0 ? 'same' : `${diff > 0 ? '+' : '−'}${Math.abs(diff)}`, diff > 0 ? ' up' : diff < 0 ? ' down' : ''),
-        best ? tile('Best', best, '') : '',
-      ].join('')}</div>`;
-      if (top && !editor.set) {
-        const targets = beatTargets(top, settings.stepKg);
-        if (targets.length) {
-          first += `<button type="button" class="targets-toggle" data-act="targets" aria-expanded="${showTargets}">Ways to beat last time</button>`;
-          if (showTargets) first += `<div class="targets" role="group" aria-label="Ways to beat last time">${targets.map((t) => `<button type="button" class="target-chip" data-act="target" data-kg="${t.weightKg}" data-reps="${t.reps}">${fmtKg(t.weightKg)} × ${t.reps}</button>`).join('')}</div>`;
-        }
-      }
-    }
-    let plates = '';
-    if (loadsPlates(it.exercise?.equipment)) {
-      const bar = barKgFor(it.exercise, settings.barWeightKg);
-      const p = platesPerSide(w, bar, settings.plates);
-      if (w < bar) plates = `Below the ${fmtKg(bar)} kg bar`;
-      else if (!p.perSide.length) plates = bar ? 'Empty bar' : 'No plates';
-      else if (p.exact) plates = `Per side ${p.perSide.map(fmtKg).join(' · ')}`;
-      else plates = `Closest ${fmtKg(p.loadedKg)} kg: per side ${p.perSide.map(fmtKg).join(' · ')}`;
-    }
-    return `${first}${plates ? `<div class="live-plates">${plates}</div>` : ''}`;
+    if (!loadsPlates(it.exercise?.equipment)) return '';
+    const bar = barKgFor(it.exercise, settings.barWeightKg);
+    const p = platesPerSide(w, bar, settings.plates);
+    if (w < bar) return `Below the ${fmtKg(bar)} kg bar`;
+    if (!p.perSide.length) return bar ? 'Empty bar' : 'No plates';
+    const perSide = p.perSide.map(fmtKg).join(' · ');
+    return p.exact ? `Per side ${perSide}` : `Closest ${fmtKg(p.loadedKg)} kg: per side ${perSide}`;
+  }
+
+  /** The rarer choices, opened in place by "More" under the sets. */
+  function morePanel(it) {
+    const planned = editor && !editor.set;
+    const top = topSetOf(lastSets(it));
+    const targets = planned && editor.type === 'top' && top ? beatTargets(top, settings.stepKg) : [];
+    return `
+      <div class="more-panel" id="wk-more">
+        <div class="add-sets">
+          <button type="button" class="chip-btn" data-act="add-warmup">+ Warm-up</button>
+          <button type="button" class="chip-btn" data-act="add-backoff">+ Back-off</button>
+        </div>
+        ${targets.length ? `
+          <div class="note">Ways to beat last time</div>
+          <div class="targets" role="group" aria-label="Ways to beat last time">${targets.map((t) => `<button type="button" class="target-chip" data-act="target" data-kg="${t.weightKg}" data-reps="${t.reps}">${fmtKg(t.weightKg)} × ${t.reps}</button>`).join('')}</div>` : ''}
+        ${planned ? '<button type="button" class="text-btn" data-act="remove-plan">Remove this set</button>' : ''}
+      </div>`;
   }
 
   function editorCard(it) {
@@ -253,8 +249,7 @@ export async function render(root) {
         ${editing
           ? `<button type="button" class="btn btn-primary" data-act="save">Save changes</button>
              <button type="button" class="text-btn danger" data-act="delete-set">Delete this set</button>`
-          : `<button type="button" class="btn btn-primary" data-act="log">Log ${TYPE_LABEL[e.type].toLowerCase()}</button>
-             <button type="button" class="text-btn" data-act="remove-plan">Remove from plan</button>`}
+          : `<button type="button" class="btn btn-primary" data-act="log">Log ${TYPE_LABEL[e.type].toLowerCase()}</button>`}
       </div>`;
   }
 
@@ -277,10 +272,10 @@ export async function render(root) {
         ${rows.map((r) => (editor && r.key === editor.key ? editorCard(it) : rowLine(r, prs))).join('')}
       </div>
       <div class="add-sets">
-        <button type="button" class="chip-btn" data-act="add-warmup">+ Warm-up</button>
         <button type="button" class="chip-btn" data-act="add-top">+ Set</button>
-        <button type="button" class="chip-btn" data-act="add-backoff">+ Back-off</button>
+        <button type="button" class="chip-btn" data-act="more" aria-expanded="${moreOpen}">${moreOpen ? 'Less' : 'More'}</button>
       </div>
+      ${moreOpen ? morePanel(it) : ''}
       ${next
         ? `<button type="button" class="wk-next" data-act="next"><span>Next: ${esc(next.exercise?.name)}</span>${ICON.next}</button>`
         : `<button type="button" class="wk-next" data-act="open-sheet"><span>Add another exercise</span>${ICON.next}</button>`}`;
@@ -329,12 +324,14 @@ export async function render(root) {
           <div class="eyebrow">Add one of yours</div>
           <div class="pick-list">${saved.map((e) => `<button type="button" class="chip-btn" data-act="add-saved" data-id="${e.id}">+ ${esc(e.name)}</button>`).join('')}</div>` : ''}
         <button type="button" class="btn btn-secondary" data-act="browse-library">Browse exercise library</button>
-        <form ${formAttrs()} data-form="add">
-          <div class="eyebrow">New exercise</div>
-          ${detailFields({}, { names: exercises.map((e) => e.name) })}
-          <button type="submit" class="btn btn-primary">Add exercise</button>
-        </form>
-        ${session.workoutId ? `<div class="note">Exercises you add here are added to ${esc(session.name || 'this workout')} for next time. Removing one only affects today; change the workout itself from Today.</div>` : ''}
+        <details class="more"${saved.length ? '' : ' open'}>
+          <summary>New exercise</summary>
+          <form ${formAttrs()} data-form="add">
+            ${detailFields({}, { names: exercises.map((e) => e.name) })}
+            <button type="submit" class="btn btn-primary">Add exercise</button>
+          </form>
+        </details>
+        ${session.workoutId ? `<div class="note">Exercises you add here are added to ${esc(session.name || 'this workout')} for next time. Removing one only affects today; change the workout itself from Train.</div>` : ''}
       </div>`;
   }
 
@@ -359,7 +356,9 @@ export async function render(root) {
 
   // ---------- actions ----------
 
+  // Runs after every log, edit and change of exercise, so it also closes "More".
   async function refresh(keepKey) {
+    moreOpen = false;
     detail = await getSessionDetail(session.id);
     await prepare();
     focus(keepKey ?? null);
@@ -423,6 +422,7 @@ export async function render(root) {
     } else {
       row = { type, weightKg: startKg(it), reps: 8 };
     }
+    moreOpen = false;
     const at = insertIndex(plan, type);
     plan.splice(at, 0, row);
     saveState(st);
@@ -474,8 +474,8 @@ export async function render(root) {
     'kg+': () => { editor.weightKg = Math.round((editor.weightKg + settings.stepKg) * 100) / 100; syncPlan(); draw(); },
     'reps-': () => { editor.reps = Math.max(0, editor.reps - 1); syncPlan(); draw(); },
     'reps+': () => { editor.reps = Math.min(999, editor.reps + 1); syncPlan(); draw(); },
-    targets: () => { showTargets = !showTargets; draw(); },
-    target: (el) => { editor.weightKg = Number(el.dataset.kg); editor.reps = Number(el.dataset.reps); syncPlan(); draw(); },
+    more: () => { moreOpen = !moreOpen; draw(); },
+    target: (el) => { moreOpen = false; editor.weightKg = Number(el.dataset.kg); editor.reps = Number(el.dataset.reps); syncPlan(); draw(); },
     failure: () => { editor.toFailure = !editor.toFailure; syncPlan(); draw(); },
     log: async () => { await log(editor); },
     save: async () => {
@@ -489,6 +489,7 @@ export async function render(root) {
       await refresh();
     },
     'remove-plan': () => {
+      moreOpen = false;
       st.plans[currentItem().id].splice(editor.planIndex, 1);
       saveState(st);
       focus(null);

@@ -32,7 +32,7 @@ document.addEventListener('visibilitychange', () => {
 let ctx = null;
 let soundOn = true;
 
-/** The Profile "Rest timer sound" switch: off silences the rest beep and the PR fanfare. */
+/** The "Rest timer sound" switch in You, Training: off silences the rest beep and the PR fanfare. */
 export function setSoundOn(on) {
   soundOn = on !== false;
 }

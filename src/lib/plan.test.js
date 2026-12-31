@@ -18,6 +18,12 @@ test('lastSessionSets picks the latest other session, oldest set first', () => {
   assert.deepEqual(lastSessionSets(history.slice(-1), 'now'), []);
 });
 
+test('a session that only got as far as warm-ups does not count as last time', () => {
+  const sets = [...history.slice(0, 2), set('w', 'warmup', 40, 8, 10)];
+  assert.deepEqual(lastSessionSets(sets, 'now').map((s) => s.completedAt), [1, 2]);
+  assert.deepEqual(lastSessionSets(sets.slice(2), 'now').map((s) => s.completedAt), [10], 'unless there is nothing else');
+});
+
 test('topSetOf', () => {
   assert.equal(topSetOf(lastSessionSets(history, 'now')).weightKg, 140);
   assert.equal(topSetOf([set('x', 'warmup', 60, 8, 1)]), null);

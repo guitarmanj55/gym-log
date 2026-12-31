@@ -14,19 +14,6 @@ export function weekStart(ms) {
   return d.getTime();
 }
 
-const dayKey = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
-
-/** Monday to Sunday of this week: [{label, isToday, trained}]. */
-export function weekStrip(sessionStarts, now) {
-  const trained = new Set(sessionStarts.map(dayKey));
-  const start = new Date(weekStart(now));
-  return 'MTWTFSS'.split('').map((label, i) => {
-    const d = new Date(start);
-    d.setDate(start.getDate() + i);
-    return { label, isToday: dayKey(d.getTime()) === dayKey(now), trained: trained.has(dayKey(d.getTime())) };
-  });
-}
-
 /** "This week", "Last week", or the month, e.g. "September 2026". */
 export function groupLabel(ms, now) {
   const thisWeek = weekStart(now);
@@ -83,17 +70,6 @@ export function prSetIds(sets) {
     if (!best.has(s.exerciseId) || v > best.get(s.exerciseId)) best.set(s.exerciseId, v);
   }
   return out;
-}
-
-/** Latest top set per lift, newest first. */
-export function recentTopSets(sets, limit = 5) {
-  const latest = new Map();
-  for (const s of sets) {
-    if (s.type !== 'top') continue;
-    const cur = latest.get(s.exerciseId);
-    if (!cur || s.completedAt > cur.completedAt) latest.set(s.exerciseId, s);
-  }
-  return [...latest.values()].sort((a, b) => b.completedAt - a.completedAt).slice(0, limit);
 }
 
 /** True if every word of the query appears in the text (case-insensitive). */

@@ -6,14 +6,16 @@ const ORDER = { warmup: 0, top: 1, backoff: 2 };
 const strip = ({ type, weightKg, reps, toFailure }) => (toFailure ? { type, weightKg, reps, toFailure: true } : { type, weightKg, reps });
 
 /**
- * The sets from the most recent other session that has this lift, oldest first.
- * @param {Array<{sessionId: string, completedAt: number}>} sets  every set of one exercise
+ * The sets from the most recent other session that has this lift, oldest first. A session cut short
+ * after the warm-ups only counts when no session has a working set.
+ * @param {Array<{sessionId: string, type: string, completedAt: number}>} sets  every set of one exercise
  * @param {string=} excludeSessionId  the session in progress
  */
 export function lastSessionSets(sets, excludeSessionId) {
+  const others = sets.filter((s) => s.sessionId !== excludeSessionId);
+  const tops = others.filter((s) => s.type === 'top');
   let latest = null;
-  for (const s of sets) {
-    if (s.sessionId === excludeSessionId) continue;
+  for (const s of tops.length ? tops : others) {
     if (!latest || s.completedAt > latest.completedAt) latest = s;
   }
   if (!latest) return [];

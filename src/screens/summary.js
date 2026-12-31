@@ -9,14 +9,14 @@ const SHARE_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" 
 
 export async function render(root) {
   const all = await loadAll();
-  const id = location.hash.split('/')[1];
+  const [, id, from] = location.hash.split('/'); // opened from History it goes back there, else to Today
   const session = all.finished.find((s) => s.id === id) || all.finished[0];
   if (!session) {
     root.innerHTML = `
       <div class="screen">
         <h1 class="title">Summary</h1>
         <div class="lead">Finish a workout to see its summary here.</div>
-        <a class="btn btn-primary" href="#today">Back to Today</a>
+        <a class="btn btn-primary" href="#today">Back to Train</a>
       </div>`;
     return;
   }
@@ -74,7 +74,7 @@ export async function render(root) {
       </div>
       <div class="stack">
         <button type="button" class="btn btn-primary" data-act="share">${SHARE_ICON}Share summary</button>
-        <a class="btn btn-secondary" href="#today">Done</a>
+        <a class="btn btn-secondary" href="${from === 'history' ? '#history' : '#today'}">Done</a>
       </div>
       <div class="note">Volume counts top and back-off sets (kg × reps).</div>
       ${versionLine()}

@@ -1,16 +1,14 @@
-// Today: your saved workouts (tap one to start it), the workout in progress, this week's training
-// days, sets per muscle group and recent sets.
+// Today: start a workout. The one in progress or up next, your other saved workouts, and one line
+// for the week. Everything about progress lives in the Progress tab.
 import { loadAll, startSession, listWorkouts } from '../db/workout.js';
 import { getSettings } from '../db/db.js';
-import { e1rm } from '../lib/e1rm.js';
-import { weekStrip, relativeDay, fmtSet, recentTopSets, weeklyCounts } from '../lib/history.js';
+import { relativeDay, weeklyCounts } from '../lib/history.js';
 import { backupStatus } from '../lib/backup.js';
-import { weeklyMuscleSets, fmtSetCount, staleLifts, stalledLifts } from '../lib/feedback.js';
 import { nextSplit, splitLabel, upNextWorkout } from '../lib/profile.js';
 import { groupLabel } from '../lib/library.js';
 import { unlockAudio } from '../device.js';
 import { getCloud } from '../cloud.js';
-import { esc, longDate, toast, trainHead, versionLine } from '../ui.js';
+import { esc, longDate, toast, versionLine } from '../ui.js';
 
 const timeOf = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -86,104 +84,26 @@ export async function render(root) {
   // With automatic backup on, only a failing upload is worth a warning (same rule as the tab dot).
   const needsBackup = cloud.key ? Boolean(cloud.error) : backup.overdue;
   const reminder = needsBackup && !active ? `
-    <a class="banner warn" href="#profile">
+    <a class="banner warn" href="#profile/backup">
       <div class="dot"></div>
       <div>
         <div class="banner-title">${esc(cloud.key ? 'Automatic backup is failing' : backup.title)}</div>
-        <div class="banner-sub">${esc(cloud.key ? cloud.error : `${backup.sub}. Turn on automatic backup in You.`)}</div>
+        <div class="banner-sub">${esc(cloud.key ? cloud.error : `${backup.sub}. Tap to turn on automatic backup.`)}</div>
       </div>
     </a>` : '';
 
-  const strip = weekStrip(all.sessions.filter((s) => s.endedAt || s === active).map((s) => s.startedAt), now);
-  const weeks = weeklyCounts(all.sessions.filter((s) => s.endedAt || s === active).map((s) => s.startedAt), now, 8);
-  const weekMax = Math.max(1, ...weeks.map((w) => w.count));
-  const recent = recentTopSets(all.sets, 5);
-  const muscles = weeklyMuscleSets(all.sets, all.exercises, now);
-  const most = muscles.rows[0]?.sets || 1;
-  const stale = staleLifts(all.sets, all.exercises, now).slice(0, 4);
-  const stalled = stalledLifts(all.sets, all.exercises, now).slice(0, 4);
-
-  const muscleBlock = muscles.rows.length || muscles.unassigned ? `
-    <div class="stack">
-      <div class="eyebrow">Hard sets this week</div>
-      ${muscles.rows.length ? `<div class="muscles">
-        ${muscles.rows.map((r) => `
-          <div class="muscle-row">
-            <div class="muscle-name">${esc(r.label)}</div>
-            <div class="muscle-track"><div class="muscle-bar" style="width:${Math.round((r.sets / most) * 100)}%"></div></div>
-            <div class="muscle-n">${fmtSetCount(r.sets)}</div>
-          </div>`).join('')}
-      </div>` : ''}
-      <div class="note">Sets and back-offs, not warm-ups.${muscles.unassigned
-        ? ` ${plural(muscles.unassigned, 'set')} on lifts with no muscle group; tap Edit on the lift in a workout to add one.` : ''}</div>
-    </div>` : '';
-
-  const staleBlock = stale.length ? `
-    <div class="recent">
-      <div class="eyebrow">Not trained lately</div>
-      ${stale.map((x) => `
-        <a class="recent-row" href="#lift/${esc(x.exercise.id)}">
-          <div class="recent-name">${esc(x.exercise.name)}</div>
-          <div class="recent-vals"><span class="muted">${x.days} days ago</span></div>
-        </a>`).join('')}
-    </div>` : '';
-
-  const stalledBlock = stalled.length ? `
-    <div class="recent">
-      <div class="eyebrow">No new best lately</div>
-      ${stalled.map((x) => `
-        <a class="recent-row" href="#lift/${esc(x.exercise.id)}">
-          <div class="recent-name">${esc(x.exercise.name)}</div>
-          <div class="recent-vals"><span class="stall">Stalled</span><span class="muted">${x.sessions} sessions</span></div>
-        </a>`).join('')}
-      <div class="note">e1RM hasn't beaten its best in the last 3+ sessions. Try one more rep at the same weight, or a lighter week.</div>
-    </div>` : '';
+  const thisWeek = weeklyCounts(all.sessions.filter((s) => s.endedAt || s === active).map((s) => s.startedAt), now, 1)[0].count;
 
   root.innerHTML = `
     <div class="screen today">
-      ${trainHead('today', { date: `${settings.name ? `${settings.name}, ` : ''}${longDate(now)}` })}
-      ${settings.goal ? `<div class="note">Goal: ${esc(settings.goal)}</div>` : ''}
+      <div>
+        <div class="date">${esc(`${settings.name ? `${settings.name}, ` : ''}${longDate(now)}`)}</div>
+        <h1 class="title">Train</h1>
+      </div>
       ${reminder}
       ${resume}
       ${workoutBlock}
-      <div class="stack">
-        <div class="eyebrow">This week</div>
-        <div class="week" role="list" aria-label="Training days this week">
-          ${strip.map((d) => `
-            <div class="day${d.isToday ? ' today' : ''}" role="listitem" aria-label="${d.trained ? 'Trained' : 'Rest day'}${d.isToday ? ', today' : ''}">
-              <div class="dot${d.trained ? ' on' : ''}"></div>
-              <div class="day-label">${d.label}</div>
-            </div>`).join('')}
-        </div>
-      </div>
-      ${weeks.some((w) => w.count) ? `
-      <div class="stack">
-        <div class="eyebrow">Workouts per week</div>
-        <div class="weeks" role="img" aria-label="Workouts per week, last 8 weeks: ${weeks.map((w) => w.count).join(', ')}">
-          ${weeks.map((w, i) => `
-            <div class="wk-col">
-              <div class="wk-n">${w.count || ''}</div>
-              <div class="wk-bar${i === weeks.length - 1 ? ' now' : ''}" style="height:${Math.max(4, Math.round((w.count / weekMax) * 56))}px"></div>
-            </div>`).join('')}
-        </div>
-        <div class="note">Last 8 weeks, this week on the right.</div>
-      </div>` : ''}
-      ${muscleBlock}
-      ${stalledBlock}
-      ${staleBlock}
-      ${recent.length ? `
-        <div class="recent">
-          <div class="eyebrow">Recent best sets</div>
-          ${recent.map((s) => {
-            const ex = all.exercises.get(s.exerciseId);
-            return `
-              <a class="recent-row" href="#lift/${esc(s.exerciseId)}">
-                <div class="recent-name">${esc(ex?.name || 'Exercise')}</div>
-                <div class="recent-vals">${ex?.equipment === 'bodyweight' ? '' : `<span class="muted">e1RM ${Math.round(e1rm(s.weightKg, s.reps))}</span>`}<span>${fmtSet(s, ex?.equipment)}</span></div>
-              </a>`;
-          }).join('')}
-        </div>` : ''}
-      ${versionLine()}
+      ${all.sessions.length ? `<div class="note week-line">${thisWeek ? `${plural(thisWeek, 'workout')} this week` : 'No workouts yet this week'}</div>` : versionLine()}
     </div>`;
 
   root.querySelector('[data-act=go]')?.addEventListener('click', unlockAudio);

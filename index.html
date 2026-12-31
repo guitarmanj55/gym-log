@@ -155,17 +155,11 @@ a.btn{text-decoration:none}
 .kv > :first-child{font-size:16px;color:var(--muted)}
 .kv > :last-child{font-size:17px;font-weight:600;text-align:right}
 .accent{color:var(--accent)}
-.week{display:flex;justify-content:space-between}
-.day{display:flex;flex-direction:column;align-items:center;gap:6px}
-.dot{width:34px;height:34px;border-radius:50%;border:1px solid var(--line)}
-.dot.on{background:var(--text-2);border-color:var(--text-2)}
-.day.today .dot{border:2px solid var(--text)}
-.day-label{font-size:13px;color:var(--muted)}
-.day.today .day-label{color:var(--text);font-weight:600}
 .recent{display:flex;flex-direction:column}
 .recent .eyebrow{margin-bottom:4px}
 .recent-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:1px solid var(--line)}
 .recent-row:last-child{border-bottom:none}
+.week-line{text-align:center}
 .recent-name{font-size:17px;font-weight:600}
 .recent-vals{display:flex;align-items:baseline;gap:10px;font-size:17px;font-weight:600;white-space:nowrap}
 .recent-vals .muted{font-size:13px;font-weight:500}
@@ -193,9 +187,9 @@ a.btn{text-decoration:none}
 .wo-line-name{font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wo-line small{font-size:13px;color:var(--muted)}
 
-/* Today / History / Lifts / Library switch at the top of every Train screen */
-.train-nav a{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;color:var(--muted);font-size:16px;font-weight:600}
-.train-nav a[aria-current="page"]{background:var(--line);color:var(--text)}
+/* Lifts / History switch at the top of Progress */
+.view-nav a{flex:1;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;color:var(--muted);font-size:16px;font-weight:600}
+.view-nav a[aria-current="page"]{background:var(--line);color:var(--text)}
 
 /* ============ WORKOUT EDITOR ============ */
 .wo-list{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:0 6px 0 16px}
@@ -240,18 +234,23 @@ a.btn{text-decoration:none}
 .lift{gap:16px}
 .lift-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .lift-head .title{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.change-lift{display:flex;align-items:center;gap:6px;flex:none}
+.back-link{align-self:flex-start;padding:0 8px 0 0;margin-bottom:-8px}
+.lift-row{display:flex;align-items:center;gap:12px;min-height:68px;border-bottom:1px solid var(--line)}
+.lift-row:last-child{border-bottom:none}
+.lift-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:10px 0}
+.lift-name{font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.lift-main small{font-size:13px;color:var(--muted)}
+.lift-main .warn-text{color:var(--warn)}
+.spark{flex:none}
+.spark .c-line{stroke:var(--text-2);stroke-width:2}
+.lift-val{flex:none;min-width:40px;text-align:right;font-family:var(--font-num);font-size:26px;font-weight:700}
+.lift-set{flex:none;font-size:16px;font-weight:600;white-space:nowrap}
+.best-name{font-size:16px;color:var(--text-2)}
 .e1rm-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .e1rm-big{display:flex;align-items:baseline;gap:6px;font-family:var(--font-num);font-size:68px;font-weight:700;line-height:1}
 .e1rm-big .unit{font-family:var(--font-body);font-size:22px;font-weight:500;color:var(--muted)}
 .change-pill{height:32px;padding:0 12px;border-radius:16px;background:var(--raised);color:var(--text);font-size:13px;font-weight:600;display:flex;align-items:center;margin-bottom:10px;white-space:nowrap}
 .change-pill.down{background:var(--warn-bg);color:var(--warn)}
-.ov-row{width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:left;padding:6px 0;min-height:56px}
-.ov-row:last-child{border-bottom:none}
-.ov-name{display:flex;flex-direction:column;gap:2px;min-width:0}
-.ov-pill{margin:0;flex:none}
-.ov-stall{font-size:12px;font-weight:700;color:var(--warn);margin-left:6px}
-.ov-note{font-size:13px}
 .split-add{display:flex;align-items:center;gap:10px}
 .split-add select{flex:1;min-width:0}
 .segmented{display:flex;gap:4px;background:var(--surface);border-radius:14px;padding:4px}
@@ -311,7 +310,8 @@ a.btn{text-decoration:none}
 .wk-name{font-family:var(--font-num);font-size:34px;font-weight:700;line-height:1;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wk-sub{font-size:13px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
 .wk-finish{min-width:44px;height:44px;background:none;border:none;padding:0;font-size:16px;font-weight:600;color:var(--accent);flex:none;text-align:right}
-.wk-last{font-size:13px;color:var(--muted)}
+.wk-last{font-size:16px;color:var(--muted)}
+.wk-last b{color:var(--text);font-weight:600}
 
 .rest-card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:12px 16px 14px;display:flex;flex-direction:column;gap:10px;transition:background .2s}
 .rest-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -352,24 +352,16 @@ a.btn{text-decoration:none}
 .st-btn:active{background:var(--line-strong)}
 .st-val{flex:1;min-width:0;width:100%;text-align:center;font-family:var(--font-num);font-size:48px;font-weight:700;line-height:1;background:transparent;border:none;color:var(--text);padding:0;border-radius:10px}
 .st-val:focus{outline:2px solid var(--accent);outline-offset:2px}
-.live{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;font-size:13px;min-height:20px}
-.live-e1rm{color:var(--accent);font-weight:600}
-.summary{flex:1 0 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
-.sum-tile{background:var(--raised);border-radius:14px;padding:8px 6px;text-align:center;display:flex;flex-direction:column;gap:1px}
-.sum-tile small{font-size:12px;color:var(--muted)}
-.sum-tile b{font-family:var(--font-num);font-size:26px;font-weight:600;line-height:1.1}
-.sum-tile span{font-size:13px;color:var(--muted);min-height:16px}
-.sum-tile.up b,.sum-tile.up span{color:var(--accent)}
-.sum-tile.down span{color:var(--warn)}
-.targets-toggle{flex:1 0 100%;min-height:44px;border-radius:14px;border:1px solid var(--line-strong);background:transparent;color:var(--text);font-size:16px;font-weight:600}
-.targets-toggle[aria-expanded=true]{background:var(--raised)}
-.targets{flex:1 0 100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
-.targets-label{font-size:13px;color:var(--muted);width:100%}
+.live{font-size:13px;color:var(--muted)}
+.live:empty{display:none}
+.targets{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .target-chip{min-height:44px;padding:0 14px;border-radius:14px;border:1px solid var(--line-strong);background:var(--raised);color:var(--text);font-size:16px;font-weight:600}
-.live-plates{color:var(--muted)}
 .set-editor .text-btn{align-self:center;margin-top:-4px}
 
 .add-sets{display:flex;gap:8px;margin-top:2px}
+.add-sets .chip-btn{flex:1}
+.more-panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.more-panel .text-btn{align-self:center}
 .wk-next{display:flex;align-items:center;justify-content:space-between;min-height:52px;margin-top:8px;padding:0 4px;border:none;border-top:1px solid var(--line);background:none;font-size:16px;color:var(--muted);width:100%;text-align:left}
 
 /* ============ SHEET ============ */
@@ -395,7 +387,8 @@ a.btn{text-decoration:none}
 .more summary{min-height:48px;display:flex;align-items:center;font-size:16px;font-weight:600;color:var(--text-2);cursor:pointer;list-style:none}
 .more summary::-webkit-details-marker{display:none}
 .more summary::after{content:'+';margin-left:auto;font-size:22px;color:var(--muted)}
-.more[open] summary::after{content:'−'}
+.more[open] > summary::after{content:'−'}
+.more > .ex-form,.more > .list{margin-bottom:14px}
 .more-body{display:flex;flex-direction:column;gap:10px;padding-bottom:14px}
 .ex-form .equip-chip span{height:40px;padding:0 12px;font-size:13px}
 .check-row{display:flex;align-items:center;gap:12px;min-height:48px;font-size:16px}
@@ -416,7 +409,17 @@ a.text-btn{display:inline-flex;align-items:center;min-width:48px}
 pre.debug{white-space:pre-wrap;word-break:break-all;font-family:monospace}
 
 
-/* ============ FOOD ============ */
+/* ============ YOU ============ */
+.nav-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px;border-bottom:1px solid var(--line)}
+.nav-row:last-child{border-bottom:none}
+.nav-row .lift-main small{overflow-wrap:anywhere}
+.nav-row svg{flex:none;color:var(--muted)}
+
+/* ============ BODY: WEIGHT AND FOOD ============ */
+.body-part{display:flex;flex-direction:column;gap:16px}
+.body-part + .body-part{margin-top:12px}
+.section-title{margin:0;font-family:var(--font-num);font-size:34px;font-weight:700;line-height:1}
+.btn-row{display:flex;gap:10px}
 .day-nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .day-nav .chip-btn{min-width:56px;font-size:22px}
 .day-nav .chip-btn:disabled{opacity:.35}
@@ -478,11 +481,11 @@ button, a, label, summary, nav, [role="button"], [role="tab"] { -webkit-touch-ca
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h2M20 12h2M7 12h10"/><rect x="4" y="8" width="3" height="8" rx="1"/><rect x="17" y="8" width="3" height="8" rx="1"/></svg>
     <span>Train</span>
   </a>
-  <a href="#food" data-tab="food">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 7c0-1 1-1.5 1-2.5M12 7c0-1 1-1.5 1-2.5M16 7c0-1 1-1.5 1-2.5"/></svg>
-    <span>Food</span>
+  <a href="#lift" data-tab="progress">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16"/><path d="M8 15l4-5 3 3 5-7"/></svg>
+    <span>Progress</span>
   </a>
-  <a href="#health" data-tab="body">
+  <a href="#body" data-tab="body">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 10a3 3 0 0 1 6 0"/><path d="M12 10l1.5-1.5"/></svg>
     <span>Body</span>
   </a>
@@ -497,8 +500,8 @@ button, a, label, summary, nav, [role="button"], [role="tab"] { -webkit-touch-ca
 
 <script>
 /* Release routine: bump these, bump CACHE in sw.js, run the tests, push to main. */
-var APP_VERSION = "0.26.1";
-var APP_WHATS_NEW = "New layout: four tabs (Train, Food, Body, You), with the workout you're due next in its own card. Set types are spelled out (Warm-up, Set, Back-off) and Body shows dates as \"Today\" or \"Tue 10 Nov\".";
+var APP_VERSION = "0.27.0";
+var APP_WHATS_NEW = "Simpler layout. Progress is its own tab with every lift and your history. Food and weight are together in Body. In a workout, warm-ups, back-offs and targets are under More.";
 </script>
 <script type="module" src="src/app.js"></script>
 </body>

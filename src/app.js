@@ -11,13 +11,16 @@ import * as active from './screens/active.js';
 import * as summary from './screens/summary.js';
 import * as workout from './screens/workout.js';
 import * as library from './screens/library.js';
-import * as food from './screens/food.js';
-import * as health from './screens/health.js';
+import * as body from './screens/body.js';
 import { clearDraft } from './lib/wo-draft.js';
 
-const SCREENS = { today, food, health, history, lift, profile, active, summary, workout, library };
-// Four tabs: Train (Today, History, Lifts and Library, switched at the top of the screen), Food, Body, You.
-const TAB_OF = { today: 'train', history: 'train', lift: 'train', library: 'train', workout: 'train', summary: 'train', health: 'body', profile: 'you' };
+// #food and #health are the old addresses of the two halves of Body.
+const SCREENS = { today, body, food: body, health: body, history, lift, profile, active, summary, workout, library };
+// Four tabs: Train (Today, saved workouts, the library), Progress (lifts and history), Body (weight and food), You.
+const TAB_OF = {
+  today: 'train', workout: 'train', library: 'train', lift: 'progress', history: 'progress', summary: 'progress',
+  body: 'body', food: 'body', health: 'body', profile: 'you',
+};
 const NO_TABS = new Set(['active']); // the active workout is full-screen, like the design
 const DEFAULT_SCREEN = 'today'; // also catches the old #home landing page
 const VERSION_KEY = 'gymlog_version';

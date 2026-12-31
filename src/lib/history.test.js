@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  weekStart, weekStrip, groupLabel, relativeDay, fmtDuration, fmtSet, headlineSet, prSetIds, recentTopSets, matchesQuery, weeklyCounts,
+  weekStart, groupLabel, relativeDay, fmtDuration, fmtSet, headlineSet, prSetIds, matchesQuery, weeklyCounts,
 } from './history.js';
 
 const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h).getTime();
@@ -11,13 +11,6 @@ test('weekStart is Monday midnight', () => {
   assert.equal(weekStart(NOW), new Date(2026, 9, 19).getTime());
   assert.equal(weekStart(at(2026, 10, 19, 0)), new Date(2026, 9, 19).getTime());
   assert.equal(weekStart(at(2026, 10, 25, 23)), new Date(2026, 9, 19).getTime()); // Sunday
-});
-
-test('weekStrip marks trained days and today', () => {
-  const strip = weekStrip([at(2026, 10, 19), at(2026, 10, 12)], NOW);
-  assert.equal(strip.map((d) => d.label).join(''), 'MTWTFSS');
-  assert.deepEqual(strip.map((d) => d.trained), [true, false, false, false, false, false, false]);
-  assert.deepEqual(strip.map((d) => d.isToday), [false, false, true, false, false, false, false]);
 });
 
 test('groupLabel', () => {
@@ -69,17 +62,6 @@ test('prSetIds: beats every earlier top set of that lift; first one is not a PR'
     { id: '6', exerciseId: 'sq', type: 'top', weightKg: 140, reps: 5, completedAt: 6 }, // equal is not a PR
   ];
   assert.deepEqual([...prSetIds(sets)], ['2']);
-});
-
-test('recentTopSets: latest per lift, newest first', () => {
-  const sets = [
-    { id: 'a', exerciseId: 'sq', type: 'top', completedAt: 1 },
-    { id: 'b', exerciseId: 'bp', type: 'top', completedAt: 2 },
-    { id: 'c', exerciseId: 'sq', type: 'top', completedAt: 3 },
-    { id: 'd', exerciseId: 'dl', type: 'warmup', completedAt: 4 },
-  ];
-  assert.deepEqual(recentTopSets(sets).map((s) => s.id), ['c', 'b']);
-  assert.deepEqual(recentTopSets(sets, 1).map((s) => s.id), ['c']);
 });
 
 test('matchesQuery', () => {

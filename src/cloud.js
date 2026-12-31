@@ -138,7 +138,7 @@ async function pullNow() {
   return writes.length;
 }
 
-/** Background version: never throws, the Health screen shows any error. */
+/** Background version: never throws, You, Backup and sync shows any error. */
 export function autoPullHealth() {
   pullHealth().catch(() => {});
 }

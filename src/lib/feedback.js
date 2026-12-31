@@ -1,11 +1,9 @@
-// Workout feedback: PRs as they happen, sets per muscle this week, lifts not trained lately and
+// Workout feedback: PRs as they happen, sets per muscle this week and
 // the end-of-workout summary. Pure: no DOM or browser globals.
 import { e1rm, bestByE1rm } from './e1rm.js';
 import { weekStart, headlineSet, prSetIds, fmtSet, fmtDuration, shortDate } from './history.js';
 import { muscleLabel } from './exercise.js';
-import { topSetPoints, stallInfo } from './progress.js';
 
-const DAY = 24 * 60 * 60 * 1000;
 const isWork = (s) => s.type === 'top' || s.type === 'backoff';
 
 /**
@@ -52,25 +50,6 @@ export function fmtSetCount(n) {
   const whole = Math.floor(n);
   const half = n - whole >= 0.5;
   return half ? `${whole || ''}½` : String(whole);
-}
-
-/**
- * Lifts done in the last `withinDays` but not in the last `afterDays`: the ones slipping out of
- * the rotation. Lifts dropped for longer than that are left alone. Longest gap first.
- * @returns {Array<{exercise, lastAt: number, days: number}>}
- */
-export function staleLifts(sets, exercises, now, { afterDays = 10, withinDays = 56 } = {}) {
-  const last = new Map();
-  for (const s of sets) {
-    if (s.completedAt <= now && s.completedAt > (last.get(s.exerciseId) || 0)) last.set(s.exerciseId, s.completedAt);
-  }
-  const out = [];
-  for (const [id, lastAt] of last) {
-    const days = Math.floor((now - lastAt) / DAY);
-    const exercise = exercises.get(id);
-    if (exercise && days >= afterDays && days <= withinDays) out.push({ exercise, lastAt, days });
-  }
-  return out.sort((a, b) => b.days - a.days || a.exercise.name.localeCompare(b.exercise.name));
 }
 
 /**
@@ -135,27 +114,6 @@ export function summaryText(sum) {
   lines.push('', `${sum.sets} sets · ${sum.volumeKg.toLocaleString('en-GB')} kg moved${sum.prCount ? ` · ${sum.prCount} PR${sum.prCount > 1 ? 's' : ''}` : ''}`);
   if (vs) lines.push(vs);
   return lines.join('\n');
-}
-
-/**
- * Lifts whose e1RM hasn't set a new best in their last few sessions, trained within `withinDays`.
- * Most sessions without progress first.
- */
-export function stalledLifts(sets, exercises, now, { minSessions = 3, withinDays = 28 } = {}) {
-  const byLift = new Map();
-  for (const s of sets) {
-    if (s.type !== 'top' || s.completedAt > now) continue;
-    if (!byLift.has(s.exerciseId)) byLift.set(s.exerciseId, []);
-    byLift.get(s.exerciseId).push(s);
-  }
-  const out = [];
-  for (const [id, list] of byLift) {
-    const exercise = exercises.get(id);
-    const points = topSetPoints(list);
-    const info = stallInfo(points, minSessions);
-    if (exercise && info?.stalled && now - points.at(-1).t <= withinDays * DAY) out.push({ exercise, ...info });
-  }
-  return out.sort((a, b) => b.sessions - a.sessions || a.exercise.name.localeCompare(b.exercise.name));
 }
 
 /**

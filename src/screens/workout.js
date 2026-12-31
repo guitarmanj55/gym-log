@@ -25,7 +25,7 @@ export async function render(root) {
       <div class="screen">
         <h1 class="title">Workout</h1>
         <div class="lead">This workout no longer exists.</div>
-        <a class="btn btn-primary" href="#today">Back to Today</a>
+        <a class="btn btn-primary" href="#today">Back to Train</a>
       </div>`;
     return;
   }
