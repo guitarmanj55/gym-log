@@ -56,7 +56,7 @@
   --trend:#5A606B;
   --font-body:'Barlow', system-ui, -apple-system, sans-serif;
   --font-num:'Barlow Condensed', 'Barlow', system-ui, sans-serif;
-  --safe-top:max(env(safe-area-inset-top), 20px);
+  --safe-top:max(calc(env(safe-area-inset-top, 0px) + min(env(safe-area-inset-top, 0px), 42px)), 20px); /* iOS 26 blurs the top 104px of a dark home-screen app held upright, so start below it. The extra is 0 wherever iOS reports no clock area */
   --safe-bottom:env(safe-area-inset-bottom, 0px);
   /* Space under the tab bar: 28px on an iPhone 16 Pro (34px home-indicator inset), like the design and iOS tab bars. */
   --tabs-bottom:max(calc(var(--safe-bottom) - 6px), 8px);
@@ -500,7 +500,7 @@ button, a, label, summary, nav, [role="button"], [role="tab"] { -webkit-touch-ca
 
 <script>
 /* Release routine: bump these, bump CACHE in sw.js, run the tests, push to main. */
-var APP_VERSION = "0.27.0";
+var APP_VERSION = "0.27.1";
 var APP_WHATS_NEW = "Simpler layout. Progress is its own tab with every lift and your history. Food and weight are together in Body. In a workout, warm-ups, back-offs and targets are under More.";
 </script>
 <script type="module" src="src/app.js"></script>
