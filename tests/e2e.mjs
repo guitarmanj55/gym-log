@@ -60,7 +60,7 @@ async function go(page, hash) {
   await page.waitForTimeout(350);
 }
 
-async function screens(page, { check, warn }, where) {
+async function screens(page, { check, warn, checkScreen }, where) {
   for (const [hash, title, tab, endsOn = hash] of SCREENS) {
     await go(page, hash);
     const info = await page.evaluate(() => {
@@ -78,7 +78,10 @@ async function screens(page, { check, warn }, where) {
     const ok = info.title === title && info.tab === tab && info.hash === endsOn && info.scrollW <= info.w;
     check(`${where} · #${hash}: "${title}", ${tab} tab, fits the width`, ok, JSON.stringify(info));
     warn(`${where} · #${hash}: tap targets ≥44px`, !info.small, info.small);
-    if (where === 'online') await page.screenshot({ path: shot(`screen-${hash.replace('/', '-')}`), fullPage: true });
+    if (where === 'online') {
+      await checkScreen(`#${hash}`);
+      await page.screenshot({ path: shot(`screen-${hash.replace('/', '-')}`), fullPage: true });
+    }
   }
 }
 
@@ -107,7 +110,7 @@ async function progress(page, { check }) {
 }
 
 /** A whole workout from Today: planned sets, More, the library, Finish. */
-async function workout(page, { check }, where) {
+async function workout(page, { check, checkScreen }, where) {
   const sets = () => page.locator('.set-row').count();
   await go(page, 'today');
   const start = page.locator('[data-act=start]').first();
@@ -117,7 +120,7 @@ async function workout(page, { check }, where) {
   await start.click();
   await page.waitForSelector('.set-editor');
   check(`${where}: last time is shown`, /Last time/.test(await page.innerText('.wk-last')), await page.innerText('.wk-last'));
-  if (where === 'online') await page.screenshot({ path: shot('active') });
+  if (where === 'online') { await checkScreen('workout under way'); await page.screenshot({ path: shot('active') }); }
 
   await page.click('[data-act=log]');
   await page.waitForTimeout(400);
@@ -136,7 +139,7 @@ async function workout(page, { check }, where) {
 
   await page.click('.wk-title');
   check(`${where}: the new-exercise form starts folded`, !(await page.isVisible('.sheet [name=name]')));
-  if (where === 'online') await page.screenshot({ path: shot('active-sheet') });
+  if (where === 'online') { await checkScreen('exercise sheet'); await page.screenshot({ path: shot('active-sheet') }); }
   await page.click('[data-act=browse-library]');
   await page.waitForSelector('.lib-add');
   await page.locator('.lib-add:not(.done)').first().click();
