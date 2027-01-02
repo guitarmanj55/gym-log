@@ -471,12 +471,15 @@ a.banner{text-decoration:none;color:inherit}
 
 /* Immersive home-screen app: no rubber-band or pull-to-refresh, no double-tap zoom,
    no grey tap flash, no long-press menu or text selection on controls. */
+/* iOS 26 blurs the top of a light-theme home-screen app unless something solid, full width and over 10px tall is pinned there */
+#top-strip { position: fixed; top: 0; left: 0; right: 0; height: 12px; background: var(--bg); z-index: 4; pointer-events: none; }
 html, body { overscroll-behavior: none; }
 html { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 button, a, label, summary, nav, [role="button"], [role="tab"] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 </style>
 </head>
 <body>
+<div id="top-strip" aria-hidden="true"></div>
 <main id="screen" aria-live="polite"></main>
 
 <nav id="tabs" aria-label="Main">
@@ -503,7 +506,7 @@ button, a, label, summary, nav, [role="button"], [role="tab"] { -webkit-touch-ca
 
 <script>
 /* Release routine: bump these, bump CACHE in sw.js, run the tests, push to main. */
-var APP_VERSION = "0.27.2";
+var APP_VERSION = "0.27.3";
 var APP_WHATS_NEW = "Simpler layout. Progress is its own tab with every lift and your history. Food and weight are together in Body. In a workout, warm-ups, back-offs and targets are under More.";
 </script>
 <script type="module" src="src/app.js"></script>
