@@ -84,10 +84,13 @@
 /* ============ BASE ============ */
 *{box-sizing:border-box}
 html{background:var(--bg)}
-/* At least the full screen tall. In the iOS home-screen app a page shorter than the screen
-   gets a short viewport and the fixed tab bar floats above the bottom; long pages were fine. */
+/* At least the full screen tall. Dark theme runs behind the clock (black-translucent): there a page shorter than
+   100lvh makes iOS float the tab bar above the bottom. Light theme starts below the clock (default), where 100lvh is
+   62px too tall and an empty screen scrolls, so it uses 100dvh, as does a browser tab. */
+:root{--screen-h:100dvh}
+@media (display-mode:standalone), (display-mode:fullscreen){ :root:not([data-theme=light]){--screen-h:100lvh} }
 body{
-  margin:0;min-height:100vh;min-height:100lvh;
+  margin:0;min-height:var(--screen-h);
   background:var(--bg);color:var(--text);font-family:var(--font-body);
   -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
   -webkit-text-size-adjust:100%;
@@ -500,7 +503,7 @@ button, a, label, summary, nav, [role="button"], [role="tab"] { -webkit-touch-ca
 
 <script>
 /* Release routine: bump these, bump CACHE in sw.js, run the tests, push to main. */
-var APP_VERSION = "0.27.1";
+var APP_VERSION = "0.27.2";
 var APP_WHATS_NEW = "Simpler layout. Progress is its own tab with every lift and your history. Food and weight are together in Body. In a workout, warm-ups, back-offs and targets are under More.";
 </script>
 <script type="module" src="src/app.js"></script>
